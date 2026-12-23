@@ -1,31 +1,94 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function loggedIn() {
-      return request.auth != null;
+    function admin() {
+      return request.auth != null
+        && request.auth.token.email == 'josafadantas407@gmail.com';
     }
 
     match /produtos/{produtoId} {
       allow read: if true;
-      allow create, update, delete: if loggedIn();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly([
+          'nome', 'categoria', 'preco', 'imagem', 'descricao',
+          'ativo', 'criadoEm', 'atualizadoEm'
+        ])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0
+        && request.resource.data.nome.size() <= 120
+        && request.resource.data.categoria is string
+        && request.resource.data.preco is number
+        && request.resource.data.preco >= 0
+        && request.resource.data.descricao is string
+        && request.resource.data.ativo is bool;
+      allow delete: if admin();
+    }
+
+    match /configuracoes/{configuracaoId} {
+      allow read: if configuracaoId == 'loja';
+      allow create, update: if admin()
+        && configuracaoId == 'loja'
+        && request.resource.data.keys().hasOnly([
+          'nome', 'logo', 'whatsapp', 'atualizadoEm'
+        ])
+        && request.resource.data.nome is string
+        && request.resource.data.logo is string
+        && request.resource.data.whatsapp is string;
+      allow delete: if admin() && configuracaoId == 'loja';
     }
 
     match /pedidos/{pedidoId} {
-      allow create: if
-        request.resource.data.keys().hasAll([
+      allow create: if request.resource.data.keys().hasOnly([
           'nome', 'telefone', 'endereco', 'pagamento', 'observacao',
-          'itens', 'total', 'status', 'criadoEm'
-        ]) &&
-        request.resource.data.nome is string &&
-        request.resource.data.telefone is string &&
-        request.resource.data.endereco is string &&
-        request.resource.data.pagamento is string &&
-        request.resource.data.itens is list &&
-        request.resource.data.itens.size() > 0 &&
-        request.resource.data.total is number &&
-        request.resource.data.total >= 0 &&
-        request.resource.data.status == 'Novo';
-      allow read, update, delete: if loggedIn();
+          'itens', 'total', 'tipoPagamento', 'entrada', 'juros',
+          'saldo', 'totalFinal', 'status', 'criadoEm'
+        ])
+        && request.resource.data.keys().hasAll([
+          'nome', 'telefone', 'endereco', 'pagamento', 'observacao',
+          'itens', 'total', 'tipoPagamento', 'entrada', 'juros',
+          'saldo', 'totalFinal', 'status', 'criadoEm'
+        ])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0
+        && request.resource.data.nome.size() <= 120
+        && request.resource.data.telefone is string
+        && request.resource.data.telefone.size() <= 30
+        && request.resource.data.endereco is string
+        && request.resource.data.endereco.size() <= 500
+        && request.resource.data.pagamento in ['PIX', 'Cartão na entrega', 'Dinheiro']
+        && request.resource.data.observacao is string
+        && request.resource.data.observacao.size() <= 1000
+        && request.resource.data.itens is list
+        && request.resource.data.itens.size() > 0
+        && request.resource.data.itens.size() <= 50
+        && request.resource.data.total is number
+        && request.resource.data.total >= 0
+        && request.resource.data.totalFinal is number
+        && request.resource.data.totalFinal >= request.resource.data.total
+        && request.resource.data.entrada is number
+        && request.resource.data.juros is number
+        && request.resource.data.saldo is number
+        && request.resource.data.tipoPagamento in ['inteiro', 'metade']
+        && request.resource.data.criadoEm == request.time
+        && (
+          (request.resource.data.tipoPagamento == 'inteiro'
+            && request.resource.data.entrada == request.resource.data.total
+            && request.resource.data.juros == 0
+            && request.resource.data.saldo == 0
+            && request.resource.data.totalFinal == request.resource.data.total)
+          ||
+          (request.resource.data.tipoPagamento == 'metade'
+            && request.resource.data.entrada >= request.resource.data.total * 0.5 - 0.01
+            && request.resource.data.entrada <= request.resource.data.total * 0.5 + 0.01
+            && request.resource.data.juros >= request.resource.data.total * 0.04 - 0.01
+            && request.resource.data.juros <= request.resource.data.total * 0.04 + 0.01
+            && request.resource.data.saldo >= request.resource.data.total * 0.54 - 0.02
+            && request.resource.data.saldo <= request.resource.data.total * 0.54 + 0.02
+            && request.resource.data.totalFinal >= request.resource.data.total * 1.04 - 0.02
+            && request.resource.data.totalFinal <= request.resource.data.total * 1.04 + 0.02)
+        )
+        && request.resource.data.status == 'Novo';
+      allow read, update, delete: if admin();
     }
   }
 }

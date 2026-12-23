@@ -5,15 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Express Logistics - Catálogo</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #f4f1e8; }
+    .organico-card { border: 1px solid rgba(74, 95, 61, .12); border-radius: 22px; }
+    .organico-card:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(61, 82, 45, .12); }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen">
-  <header class="sticky top-0 z-30 bg-blue-700 text-white shadow">
+<body class="text-slate-800 min-h-screen">
+  <header class="sticky top-0 z-30 bg-[#355b3a] text-[#fffdf5] shadow">
     <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <button onclick="mostrarAba('catalogo')" class="text-xl font-bold tracking-tight">Express Logistics</button>
+      <button onclick="mostrarAba('catalogo')" class="flex items-center gap-2 text-xl font-bold tracking-tight">
+        <img id="logo-catalogo" class="hidden h-10 w-10 rounded-full object-cover" alt="Logomarca" />
+        <span id="nome-loja">Express Logistics</span>
+      </button>
       <nav class="flex items-center gap-2">
-        <button id="tab-catalogo" onclick="mostrarAba('catalogo')" class="px-3 py-2 rounded-lg bg-white text-blue-700 font-semibold text-sm">Catálogo</button>
-        <button id="tab-admin" onclick="mostrarAba('admin')" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 font-semibold text-sm">Painel</button>
-        <button id="btn-carrinho" onclick="abrirCarrinho()" class="relative px-3 py-2 rounded-lg bg-amber-400 text-slate-900 font-bold text-sm">
+        <button id="tab-catalogo" onclick="mostrarAba('catalogo')" class="px-3 py-2 rounded-full bg-[#fffdf5] text-[#355b3a] font-semibold text-sm">Catálogo</button>
+        <button id="tab-admin" onclick="mostrarAba('admin')" class="px-3 py-2 rounded-full bg-[#55785a] hover:bg-[#668c69] font-semibold text-sm">Painel</button>
+        <button id="btn-carrinho" onclick="abrirCarrinho()" class="relative px-3 py-2 rounded-full bg-[#e7b85a] text-slate-900 font-bold text-sm">
           Carrinho <span id="quantidade-carrinho" class="ml-1 rounded-full bg-slate-900 px-2 py-0.5 text-xs text-white">0</span>
         </button>
       </nav>
@@ -29,6 +37,7 @@
         </div>
         <input id="busca-produto" type="search" placeholder="Buscar produto" class="w-full rounded-lg border border-slate-300 px-3 py-2 sm:w-72" />
       </div>
+      <div id="filtro-categorias" class="mb-5 flex gap-2 overflow-x-auto pb-1"></div>
       <p id="catalogo-status" class="rounded-lg bg-white p-4 text-sm text-slate-500 shadow">Carregando produtos...</p>
       <div id="lista-produtos" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
     </section>
@@ -36,7 +45,12 @@
     <section id="aba-admin" class="hidden">
       <div id="admin-login" class="mx-auto max-w-md rounded-xl bg-white p-6 shadow">
         <h2 class="mb-4 text-lg font-bold">Acesso administrativo</h2>
-        <form id="form-login" class="space-y-3">
+        <form id="form-pin" class="space-y-3">
+          <input id="admin-pin" type="password" inputmode="numeric" required maxlength="4" placeholder="PIN 1818" autocomplete="off" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <button class="w-full rounded-lg bg-[#355b3a] py-2.5 font-semibold text-white">Liberar painel</button>
+          <p id="pin-status" class="text-sm text-red-600"></p>
+        </form>
+        <form id="form-login" class="hidden space-y-3">
           <input id="admin-email" type="email" required placeholder="E-mail" autocomplete="username" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
           <input id="admin-senha" type="password" required placeholder="Senha" autocomplete="current-password" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
           <button class="w-full rounded-lg bg-blue-700 py-2.5 font-semibold text-white">Entrar</button>
@@ -47,11 +61,30 @@
       <div id="admin-conteudo" class="hidden">
         <div class="mb-5 flex items-center justify-between">
           <h2 class="text-xl font-bold">Painel administrativo</h2>
-          <button id="btn-sair" class="rounded-lg bg-slate-200 px-3 py-2 text-sm font-semibold hover:bg-slate-300">Sair</button>
+          <div class="flex gap-2">
+            <button id="btn-notificacoes" class="rounded-lg bg-[#e7b85a] px-3 py-2 text-sm font-semibold">Ativar avisos</button>
+            <button id="btn-sair" class="rounded-lg bg-slate-200 px-3 py-2 text-sm font-semibold hover:bg-slate-300">Sair</button>
+          </div>
         </div>
 
         <div class="grid gap-6 lg:grid-cols-[380px_1fr]">
-          <section class="h-fit rounded-xl bg-white p-5 shadow">
+          <div class="space-y-6">
+          <section class="h-fit organico-card bg-white p-5 shadow">
+            <h3 class="mb-4 font-bold">Identidade da loja</h3>
+            <form id="form-configuracao" class="space-y-3">
+              <input id="config-nome-loja" placeholder="Nome da loja" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input id="config-whatsapp" type="tel" placeholder="WhatsApp da loja (ex.: 5591992444054)" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input id="config-logo-url" type="url" placeholder="URL da logomarca" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <label class="block text-sm">
+                Ou enviar foto da galeria
+                <input id="config-logo-arquivo" type="file" accept="image/*" class="mt-1 block w-full text-sm" />
+              </label>
+              <button class="w-full rounded-lg bg-[#355b3a] py-2.5 font-semibold text-white">Salvar identidade</button>
+              <p id="config-status" class="text-sm"></p>
+            </form>
+          </section>
+
+          <section class="h-fit organico-card bg-white p-5 shadow">
             <h3 id="titulo-produto-form" class="mb-4 font-bold">Novo produto</h3>
             <form id="form-produto" class="space-y-3">
               <input type="hidden" id="produto-id" />
@@ -59,6 +92,10 @@
               <input id="produto-categoria" placeholder="Categoria" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
               <input id="produto-preco" type="number" min="0" step="0.01" required placeholder="Preço" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
               <input id="produto-imagem" type="url" placeholder="URL da imagem (opcional)" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <label class="block text-sm">
+                Ou enviar foto da galeria
+                <input id="produto-imagem-arquivo" type="file" accept="image/*" class="mt-1 block w-full text-sm" />
+              </label>
               <textarea id="produto-descricao" rows="3" placeholder="Descrição" class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
               <label class="flex items-center gap-2 text-sm">
                 <input id="produto-ativo" type="checkbox" checked /> Disponível no catálogo
@@ -70,13 +107,22 @@
               <p id="produto-status" class="text-sm"></p>
             </form>
           </section>
+          </div>
 
           <section class="space-y-6">
             <div>
-              <div class="mb-3 flex items-center justify-between">
+              <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-bold">Produtos cadastrados</h3>
-                <span id="contador-produtos" class="text-sm text-slate-500">0 produtos</span>
+                <div class="flex items-center gap-2">
+                  <span id="contador-produtos" class="text-sm text-slate-500">0 produtos</span>
+                  <button id="btn-exportar-csv" type="button" class="rounded bg-[#355b3a] px-2 py-1 text-xs font-semibold text-white">Exportar planilha</button>
+                  <label class="cursor-pointer rounded bg-slate-200 px-2 py-1 text-xs font-semibold">
+                    Importar planilha
+                    <input id="arquivo-csv" type="file" accept=".csv,text/csv" class="hidden" />
+                  </label>
+                </div>
               </div>
+              <p id="csv-status" class="mb-2 text-sm"></p>
               <div id="lista-admin-produtos" class="space-y-2"></div>
             </div>
 
@@ -103,6 +149,18 @@
       <div id="itens-carrinho" class="space-y-3"></div>
       <div id="checkout" class="mt-5 border-t pt-4">
         <div class="mb-4 flex items-center justify-between text-lg font-bold"><span>Total</span><span id="total-carrinho">R$ 0,00</span></div>
+        <fieldset class="mb-4 space-y-2 rounded-xl border border-[#d6dccf] bg-[#f7f8f2] p-3">
+          <legend class="px-1 text-sm font-bold">Como deseja pagar?</legend>
+          <label class="flex items-center gap-2 text-sm">
+            <input type="radio" name="tipo-pagamento" value="inteiro" checked />
+            Pagar tudo agora
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <input type="radio" name="tipo-pagamento" value="metade" />
+            Pagar 50% agora com juros de 8% no restante
+          </label>
+          <div id="resumo-parcelamento" class="hidden rounded-lg bg-white p-3 text-sm"></div>
+        </fieldset>
         <form id="form-pedido" class="space-y-3">
           <input id="cliente-nome" required placeholder="Seu nome" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
           <input id="cliente-telefone" required type="tel" placeholder="WhatsApp / telefone" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
@@ -115,7 +173,7 @@
           </select>
           <textarea id="cliente-observacao" rows="2" placeholder="Observações" class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
           <button id="btn-enviar-pedido" class="w-full rounded-lg bg-green-600 py-3 font-bold text-white">Enviar pedido</button>
-          <p id="pedido-status" class="text-sm"></p>
+          <div id="pedido-status" class="text-sm"></div>
         </form>
       </div>
     </div>
@@ -149,11 +207,12 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
       getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp,
-      updateDoc, deleteDoc, doc
+      updateDoc, deleteDoc, doc, setDoc
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import {
       getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBvdaEyMrcsea12phf3juXmuJI1H-IPeTA",
@@ -167,14 +226,24 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const auth = getAuth(app);
+    const storage = getStorage(app);
     const produtosRef = collection(db, "produtos");
     const pedidosRef = collection(db, "pedidos");
 
     const carrinho = new Map();
     let produtos = [];
+    let categoriaSelecionada = 'Todas';
+    let configuracaoLoja = { nome: 'Express Logistics', logo: '', whatsapp: '5591992444054' };
+    const emailAdministrador = 'josafadantas407@gmail.com';
+    let unsubscribePedidos = null;
+    let pedidosInicializados = false;
 
     const reais = (valor) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(valor) || 0);
-    const textoSeguro = (valor) => String(valor || '').replace(/[<>]/g, '');
+    const telefoneWhatsAppValido = (valor) => {
+      let digitos = String(valor || '').replace(/\D/g, '');
+      if (digitos.length === 10 || digitos.length === 11) digitos = `55${digitos}`;
+      return /^\d{12,13}$/.test(digitos) ? digitos : '';
+    };
 
     function atualizarCarrinho() {
       const itens = document.getElementById('itens-carrinho');
@@ -227,9 +296,37 @@
 
       document.getElementById('quantidade-carrinho').textContent = quantidade;
       document.getElementById('total-carrinho').textContent = reais(total);
+      atualizarResumoPagamento(total);
       document.getElementById('btn-enviar-pedido').disabled = quantidade === 0;
       document.getElementById('btn-enviar-pedido').classList.toggle('opacity-50', quantidade === 0);
     }
+
+    function atualizarResumoPagamento(total = 0) {
+      const metade = document.querySelector('input[name="tipo-pagamento"][value="metade"]')?.checked;
+      const resumo = document.getElementById('resumo-parcelamento');
+      if (!metade) {
+        resumo.classList.add('hidden');
+        resumo.replaceChildren();
+        return;
+      }
+      const entrada = total * 0.5;
+      const saldo = total * 0.5 * 1.08;
+      resumo.classList.remove('hidden');
+      resumo.replaceChildren();
+      const entradaTexto = document.createElement('p');
+      entradaTexto.textContent = `Paga agora: ${reais(entrada)}`;
+      const saldoTexto = document.createElement('p');
+      saldoTexto.className = 'mt-1 font-bold';
+      saldoTexto.textContent = `Saldo com 8% de juros: ${reais(saldo)}`;
+      resumo.append(entradaTexto, saldoTexto);
+    }
+
+    document.querySelectorAll('input[name="tipo-pagamento"]').forEach((radio) => {
+      radio.addEventListener('change', () => {
+        const total = Array.from(carrinho.values()).reduce((soma, item) => soma + item.preco * item.quantidade, 0);
+        atualizarResumoPagamento(total);
+      });
+    });
 
     function alterarQuantidade(id, delta) {
       const item = carrinho.get(id);
@@ -251,6 +348,7 @@
       const termo = document.getElementById('busca-produto').value.trim().toLowerCase();
       const filtrados = produtos.filter((produto) => {
         if (!produto.ativo) return false;
+        if (categoriaSelecionada !== 'Todas' && (produto.categoria || 'Geral') !== categoriaSelecionada) return false;
         return !termo || `${produto.nome} ${produto.categoria} ${produto.descricao}`.toLowerCase().includes(termo);
       });
 
@@ -268,7 +366,7 @@
 
       filtrados.forEach((produto) => {
         const card = document.createElement('article');
-        card.className = 'overflow-hidden rounded-xl bg-white shadow';
+        card.className = 'organico-card overflow-hidden bg-[#fffdf7] transition';
 
         if (produto.imagem) {
           const img = document.createElement('img');
@@ -313,11 +411,32 @@
 
     onSnapshot(query(produtosRef, orderBy("nome")), (snapshot) => {
       produtos = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+      renderizarCategorias();
       renderizarCatalogo();
       renderizarProdutosAdmin();
     }, (erro) => {
       document.getElementById('catalogo-status').textContent = 'Erro ao carregar produtos: ' + erro.message;
     });
+
+    function renderizarCategorias() {
+      const categorias = ['Todas', ...new Set(produtos.filter((produto) => produto.ativo).map((produto) => produto.categoria || 'Geral'))];
+      const filtro = document.getElementById('filtro-categorias');
+      filtro.replaceChildren();
+      categorias.forEach((categoria) => {
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = categoriaSelecionada === categoria
+          ? 'whitespace-nowrap rounded-full bg-[#355b3a] px-4 py-2 text-sm font-semibold text-white'
+          : 'whitespace-nowrap rounded-full border border-[#b8c1b1] bg-[#fffdf7] px-4 py-2 text-sm font-semibold';
+        botao.textContent = categoria;
+        botao.onclick = () => {
+          categoriaSelecionada = categoria;
+          renderizarCategorias();
+          renderizarCatalogo();
+        };
+        filtro.appendChild(botao);
+      });
+    }
 
     document.getElementById('busca-produto').addEventListener('input', renderizarCatalogo);
 
@@ -334,19 +453,34 @@
         nome: item.nome,
         preco: item.preco,
         quantidade: item.quantidade,
-        subtotal: item.preco * item.quantidade
+        subtotal: Math.round(item.preco * item.quantidade * 100) / 100
       }));
-      const total = itens.reduce((soma, item) => soma + item.subtotal, 0);
+      const total = Math.round(itens.reduce((soma, item) => soma + item.subtotal, 0) * 100) / 100;
+      const pagamentoEscolhido = document.querySelector('input[name="tipo-pagamento"]:checked')?.value || 'inteiro';
+      const entrada = pagamentoEscolhido === 'metade' ? Math.round(total * 0.5 * 100) / 100 : total;
+      const juros = pagamentoEscolhido === 'metade' ? Math.round(total * 0.5 * 0.08 * 100) / 100 : 0;
+      const saldo = pagamentoEscolhido === 'metade' ? Math.round(total * 0.5 * 100) / 100 + juros : 0;
+      const totalFinal = Math.round((entrada + saldo) * 100) / 100;
+      const nomeCliente = document.getElementById('cliente-nome').value.trim();
+      const telefoneCliente = document.getElementById('cliente-telefone').value.trim();
+      const enderecoCliente = document.getElementById('cliente-endereco').value.trim();
+      const formaPagamento = document.getElementById('cliente-pagamento').value;
+      const observacao = document.getElementById('cliente-observacao').value.trim();
 
       try {
-        await addDoc(pedidosRef, {
-          nome: document.getElementById('cliente-nome').value.trim(),
-          telefone: document.getElementById('cliente-telefone').value.trim(),
-          endereco: document.getElementById('cliente-endereco').value.trim(),
-          pagamento: document.getElementById('cliente-pagamento').value,
-          observacao: document.getElementById('cliente-observacao').value.trim(),
+        const pedidoSalvo = await addDoc(pedidosRef, {
+          nome: nomeCliente,
+          telefone: telefoneCliente,
+          endereco: enderecoCliente,
+          pagamento: formaPagamento,
+          observacao,
           itens,
           total,
+          tipoPagamento: pagamentoEscolhido,
+          entrada,
+          juros,
+          saldo,
+          totalFinal,
           status: 'Novo',
           criadoEm: serverTimestamp()
         });
@@ -354,7 +488,31 @@
         carrinho.clear();
         atualizarCarrinho();
         status.className = 'text-sm font-medium text-green-700';
-        status.textContent = 'Pedido enviado! Nós entraremos em contato.';
+        status.replaceChildren();
+        const mensagem = [
+          `Olá! Fiz um pedido na loja ${configuracaoLoja.nome || 'Express Logistics'}.`,
+          `Pedido: ${pedidoSalvo.id}`,
+          `Cliente: ${nomeCliente}`,
+          `WhatsApp: ${telefoneCliente}`,
+          `Entrega: ${enderecoCliente}`,
+          ...itens.map((item) => `${item.quantidade}x ${item.nome} — ${reais(item.subtotal)}`),
+          `Subtotal: ${reais(total)}`,
+          pagamentoEscolhido === 'metade'
+            ? `Entrada: ${reais(entrada)}; saldo com 8% de juros: ${reais(saldo)}; total: ${reais(totalFinal)}`
+            : `Pagamento: ${formaPagamento}; total: ${reais(totalFinal)}`,
+          observacao ? `Observação: ${observacao}` : ''
+        ].filter(Boolean).join('\n');
+        const whatsapp = String(configuracaoLoja.whatsapp || '5591992444054').replace(/\D/g, '');
+        const linkWhatsApp = document.createElement('a');
+        linkWhatsApp.href = `https://wa.me/${whatsapp}?text=${encodeURIComponent(mensagem)}`;
+        linkWhatsApp.target = '_blank';
+        linkWhatsApp.rel = 'noopener noreferrer';
+        linkWhatsApp.className = 'mt-2 inline-flex rounded-lg bg-green-600 px-4 py-2 font-semibold text-white';
+        linkWhatsApp.textContent = 'Enviar mensagem pelo WhatsApp';
+        const explicacao = document.createElement('p');
+        explicacao.className = 'mt-2 text-xs text-slate-500';
+        explicacao.textContent = 'O pedido já foi salvo. No WhatsApp, toque em Enviar para avisar a loja.';
+        status.append(document.createTextNode('Pedido salvo! '), linkWhatsApp, explicacao);
       } catch (erro) {
         status.className = 'text-sm font-medium text-red-600';
         status.textContent = 'Erro ao enviar: ' + erro.message;
@@ -368,20 +526,133 @@
       event.preventDefault();
       const status = document.getElementById('login-status');
       status.textContent = 'Entrando...';
+      const email = document.getElementById('admin-email').value.trim().toLowerCase();
+      if (email !== emailAdministrador) {
+        status.textContent = 'Este e-mail não está autorizado para o painel.';
+        return;
+      }
       try {
         await signInWithEmailAndPassword(auth,
-          document.getElementById('admin-email').value.trim(),
+          email,
           document.getElementById('admin-senha').value);
       } catch (erro) {
         status.textContent = 'Não foi possível entrar: ' + erro.message;
       }
     });
 
-    document.getElementById('btn-sair').addEventListener('click', () => signOut(auth));
+    document.getElementById('form-pin').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const status = document.getElementById('pin-status');
+      if (document.getElementById('admin-pin').value === '1818') {
+        sessionStorage.setItem('express_admin_pin', '1818');
+        document.getElementById('form-pin').classList.add('hidden');
+        document.getElementById('form-login').classList.remove('hidden');
+        status.textContent = '';
+      } else {
+        status.textContent = 'PIN incorreto.';
+      }
+    });
+
+    if (sessionStorage.getItem('express_admin_pin') === '1818') {
+      document.getElementById('form-pin').classList.add('hidden');
+      document.getElementById('form-login').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-sair').addEventListener('click', () => {
+      sessionStorage.removeItem('express_admin_pin');
+      signOut(auth);
+    });
 
     onAuthStateChanged(auth, (usuario) => {
-      document.getElementById('admin-login').classList.toggle('hidden', Boolean(usuario));
-      document.getElementById('admin-conteudo').classList.toggle('hidden', !usuario);
+      if (usuario && usuario.email?.toLowerCase() !== emailAdministrador) {
+        document.getElementById('login-status').textContent = 'Esta conta não está autorizada para o painel.';
+        sessionStorage.removeItem('express_admin_pin');
+        signOut(auth);
+        return;
+      }
+      const pinLiberado = sessionStorage.getItem('express_admin_pin') === '1818';
+      const acessoLiberado = Boolean(usuario) && pinLiberado;
+      document.getElementById('admin-login').classList.toggle('hidden', acessoLiberado);
+      document.getElementById('admin-conteudo').classList.toggle('hidden', !acessoLiberado);
+      if (acessoLiberado && !unsubscribePedidos) {
+        pedidosInicializados = false;
+        escutarPedidos();
+      } else if (!acessoLiberado && unsubscribePedidos) {
+        unsubscribePedidos();
+        unsubscribePedidos = null;
+        pedidosInicializados = false;
+      }
+    });
+
+    document.getElementById('btn-notificacoes').addEventListener('click', async () => {
+      const botao = document.getElementById('btn-notificacoes');
+      if (!('Notification' in window)) {
+        botao.textContent = 'Avisos indisponíveis';
+        return;
+      }
+      try {
+        const permissao = await Notification.requestPermission();
+        botao.textContent = permissao === 'granted' ? 'Avisos ativados' : 'Ativar avisos';
+      } catch (erro) {
+        botao.textContent = 'Não foi possível ativar';
+        console.error('Falha ao ativar notificações:', erro);
+      }
+    });
+
+    onSnapshot(doc(db, 'configuracoes', 'loja'), (snapshot) => {
+      if (!snapshot.exists()) return;
+      configuracaoLoja = snapshot.data();
+      document.getElementById('nome-loja').textContent = configuracaoLoja.nome || 'Express Logistics';
+      document.getElementById('config-nome-loja').value = configuracaoLoja.nome || '';
+      document.getElementById('config-logo-url').value = configuracaoLoja.logo || '';
+      document.getElementById('config-whatsapp').value = configuracaoLoja.whatsapp || '5591992444054';
+      const logo = document.getElementById('logo-catalogo');
+      if (configuracaoLoja.logo) {
+        logo.src = configuracaoLoja.logo;
+        logo.classList.remove('hidden');
+      } else {
+        logo.classList.add('hidden');
+      }
+    });
+
+    async function enviarArquivo(arquivo, pasta) {
+      if (!arquivo) return '';
+      if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(arquivo.type)) {
+        throw new Error('Use uma imagem JPG, PNG, WebP ou GIF.');
+      }
+      if (arquivo.size >= 5 * 1024 * 1024) throw new Error('A imagem deve ter menos de 5 MB.');
+      const extensao = arquivo.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const destino = ref(storage, `${pasta}/${Date.now()}-${crypto.randomUUID()}.${extensao}`);
+      await uploadBytes(destino, arquivo);
+      return getDownloadURL(destino);
+    }
+
+    document.getElementById('form-configuracao').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const status = document.getElementById('config-status');
+      status.textContent = 'Salvando...';
+      try {
+        let logo = document.getElementById('config-logo-url').value.trim();
+        const arquivo = document.getElementById('config-logo-arquivo').files[0];
+        if (arquivo) logo = await enviarArquivo(arquivo, 'logos');
+        if (logo && !/^https?:\/\//i.test(logo)) throw new Error('Use uma URL de imagem iniciada por https://.');
+        const telefoneInformado = document.getElementById('config-whatsapp').value.trim();
+        const whatsapp = telefoneWhatsAppValido(telefoneInformado || configuracaoLoja.whatsapp);
+        if (!whatsapp) throw new Error('Informe o WhatsApp com DDD e código do país.');
+        const dados = {
+          nome: document.getElementById('config-nome-loja').value.trim() || 'Express Logistics',
+          logo,
+          whatsapp,
+          atualizadoEm: serverTimestamp()
+        };
+        await setDoc(doc(db, 'configuracoes', 'loja'), dados);
+        status.className = 'text-sm text-green-700';
+        status.textContent = 'Identidade atualizada.';
+        document.getElementById('config-logo-arquivo').value = '';
+      } catch (erro) {
+        status.className = 'text-sm text-red-600';
+        status.textContent = 'Erro ao salvar: ' + erro.message;
+      }
     });
 
     function limparFormProduto() {
@@ -400,17 +671,21 @@
       event.preventDefault();
       const status = document.getElementById('produto-status');
       const id = document.getElementById('produto-id').value;
-      const dados = {
-        nome: document.getElementById('produto-nome').value.trim(),
-        categoria: document.getElementById('produto-categoria').value.trim(),
-        preco: Number(document.getElementById('produto-preco').value),
-        imagem: document.getElementById('produto-imagem').value.trim(),
-        descricao: document.getElementById('produto-descricao').value.trim(),
-        ativo: document.getElementById('produto-ativo').checked,
-        atualizadoEm: serverTimestamp()
-      };
 
       try {
+        let imagem = document.getElementById('produto-imagem').value.trim();
+        const arquivo = document.getElementById('produto-imagem-arquivo').files[0];
+        if (arquivo) imagem = await enviarArquivo(arquivo, 'produtos');
+        if (imagem && !/^https?:\/\//i.test(imagem)) throw new Error('Use uma URL de imagem iniciada por https://.');
+        const dados = {
+          nome: document.getElementById('produto-nome').value.trim(),
+          categoria: document.getElementById('produto-categoria').value.trim() || 'Geral',
+          preco: Number(document.getElementById('produto-preco').value),
+          imagem,
+          descricao: document.getElementById('produto-descricao').value.trim(),
+          ativo: document.getElementById('produto-ativo').checked,
+          atualizadoEm: serverTimestamp()
+        };
         if (id) await updateDoc(doc(db, 'produtos', id), dados);
         else await addDoc(produtosRef, { ...dados, criadoEm: serverTimestamp() });
         status.className = 'text-sm text-green-700';
@@ -468,7 +743,124 @@
       });
     }
 
-    onSnapshot(query(pedidosRef, orderBy('criadoEm', 'desc')), (snapshot) => {
+    function analisarCsv(texto, separador) {
+      const linhas = [];
+      let linha = [];
+      let celula = '';
+      let entreAspas = false;
+
+      for (let i = 0; i < texto.length; i += 1) {
+        const caractere = texto[i];
+        if (caractere === '"' && entreAspas && texto[i + 1] === '"') {
+          celula += '"';
+          i += 1;
+        } else if (caractere === '"') {
+          entreAspas = !entreAspas;
+        } else if (caractere === separador && !entreAspas) {
+          linha.push(celula);
+          celula = '';
+        } else if ((caractere === '\n' || caractere === '\r') && !entreAspas) {
+          if (caractere === '\r' && texto[i + 1] === '\n') i += 1;
+          linha.push(celula);
+          if (linha.some((valor) => valor.trim())) linhas.push(linha);
+          linha = [];
+          celula = '';
+        } else {
+          celula += caractere;
+        }
+      }
+      linha.push(celula);
+      if (linha.some((valor) => valor.trim())) linhas.push(linha);
+      return linhas;
+    }
+
+    function valorCsv(valor) {
+      return `"${String(valor ?? '').replace(/"/g, '""')}"`;
+    }
+
+    document.getElementById('btn-exportar-csv').addEventListener('click', () => {
+      const colunas = ['id', 'nome', 'categoria', 'preco', 'imagem', 'descricao', 'ativo'];
+      const linhas = [colunas.join(';'), ...produtos.map((produto) =>
+        colunas.map((coluna) => valorCsv(produto[coluna])).join(';')
+      )];
+      const arquivo = new Blob(['\uFEFF' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(arquivo);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'produtos-catalogo.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('arquivo-csv').addEventListener('change', async (event) => {
+      const arquivo = event.target.files[0];
+      if (!arquivo) return;
+      const status = document.getElementById('csv-status');
+      status.className = 'mb-2 text-sm';
+      status.textContent = 'Importando planilha...';
+      try {
+        const texto = (await arquivo.text()).replace(/^\uFEFF/, '');
+        const primeiraLinha = texto.split(/\r?\n/, 1)[0];
+        const separador = (primeiraLinha.match(/;/g) || []).length > (primeiraLinha.match(/,/g) || []).length ? ';' : ',';
+        const linhas = analisarCsv(texto, separador);
+        if (linhas.length < 2) throw new Error('A planilha está vazia ou não tem produtos.');
+        const cabecalho = linhas[0].map((campo) => campo.trim().toLowerCase());
+        const indice = (nome) => cabecalho.indexOf(nome);
+        if (indice('nome') < 0 || indice('preco') < 0) {
+          throw new Error('A primeira linha precisa ter as colunas nome e preco.');
+        }
+
+        let salvos = 0;
+        for (const linha of linhas.slice(1)) {
+          const campo = (nome) => {
+            const posicao = indice(nome);
+            return posicao < 0 ? '' : (linha[posicao] || '').trim();
+          };
+          const nome = campo('nome');
+          const preco = Number(campo('preco').replace(',', '.'));
+          if (!nome || !Number.isFinite(preco) || preco < 0) continue;
+          const ativo = !['false', '0', 'nao', 'não'].includes(campo('ativo').toLowerCase());
+          const imagem = campo('imagem');
+          if (imagem && !/^https?:\/\//i.test(imagem)) continue;
+          const dados = {
+            nome,
+            categoria: campo('categoria') || 'Geral',
+            preco,
+            imagem,
+            descricao: campo('descricao'),
+            ativo,
+            atualizadoEm: serverTimestamp()
+          };
+          const id = campo('id');
+          if (id && produtos.some((produto) => produto.id === id)) {
+            await updateDoc(doc(db, 'produtos', id), dados);
+          } else {
+            await addDoc(produtosRef, { ...dados, criadoEm: serverTimestamp() });
+          }
+          salvos += 1;
+        }
+        status.className = 'mb-2 text-sm text-green-700';
+        status.textContent = `${salvos} produto(s) importado(s) ou atualizado(s).`;
+      } catch (erro) {
+        status.className = 'mb-2 text-sm text-red-600';
+        status.textContent = 'Erro ao importar planilha: ' + erro.message;
+      } finally {
+        event.target.value = '';
+      }
+    });
+
+    function escutarPedidos() {
+      unsubscribePedidos = onSnapshot(query(pedidosRef, orderBy('criadoEm', 'desc')), (snapshot) => {
+      if (pedidosInicializados) {
+        snapshot.docChanges().filter((mudanca) => mudanca.type === 'added').forEach((mudanca) => {
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('Novo pedido recebido', {
+              body: `${mudanca.doc.data().nome || 'Cliente'} fez um pedido de ${reais(mudanca.doc.data().totalFinal || mudanca.doc.data().total)}.`
+            });
+          }
+        });
+      }
+      pedidosInicializados = true;
       document.getElementById('contador-pedidos').textContent = `${snapshot.size} pedido(s)`;
       const lista = document.getElementById('lista-pedidos');
       lista.replaceChildren();
@@ -520,8 +912,18 @@
         });
         const total = document.createElement('p');
         total.className = 'mt-2 font-bold';
-        total.textContent = 'Total: ' + reais(pedido.total);
+        total.textContent = `Total dos produtos: ${reais(pedido.total)}`;
         itens.appendChild(total);
+        if (pedido.tipoPagamento === 'metade') {
+          const entrada = document.createElement('p');
+          entrada.textContent = `Entrada: ${reais(pedido.entrada)}`;
+          const saldo = document.createElement('p');
+          saldo.textContent = `Saldo com juros: ${reais(pedido.saldo)} (juros: ${reais(pedido.juros)})`;
+          const totalFinal = document.createElement('p');
+          totalFinal.className = 'font-bold';
+          totalFinal.textContent = `Total final: ${reais(pedido.totalFinal)}`;
+          itens.append(entrada, saldo, totalFinal);
+        }
 
         if (pedido.observacao) {
           const observacao = document.createElement('p');
@@ -554,6 +956,7 @@
       const lista = document.getElementById('lista-pedidos');
       lista.textContent = 'Erro ao carregar pedidos: ' + erro.message;
     });
+    }
 
     atualizarCarrinho();
   </script>

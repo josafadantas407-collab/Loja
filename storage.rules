@@ -1,0 +1,16 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{pasta}/{nomeArquivo} {
+      allow read: if pasta in ['logos', 'produtos'];
+      allow create, update: if request.auth != null
+        && request.auth.token.email == 'josafadantas407@gmail.com'
+        && pasta in ['logos', 'produtos']
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('^image/(jpeg|png|webp|gif)$');
+      allow delete: if request.auth != null
+        && request.auth.token.email == 'josafadantas407@gmail.com'
+        && pasta in ['logos', 'produtos'];
+    }
+  }
+}
