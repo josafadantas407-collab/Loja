@@ -161,7 +161,7 @@
       projectId: "express-logistics-fe913",
       storageBucket: "express-logistics-fe913.firebasestorage.app",
       messagingSenderId: "1052356013056",
-      appId: "1:1052356013056:web:46ae058e5f116a3e5cbce5"
+      appId: "1:1052356013056:web:46ae058e8f116a3e5cbce5"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -320,10 +320,6 @@
     });
 
     document.getElementById('busca-produto').addEventListener('input', renderizarCatalogo);
-
-    document.getElementById('form-pedido').addEventListener('submit', async (event) => {
-      event.preventEventDefault;
-    });
 
     document.getElementById('form-pedido').onsubmit = async (event) => {
       event.preventDefault();
