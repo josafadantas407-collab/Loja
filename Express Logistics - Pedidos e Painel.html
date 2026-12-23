@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Express Logistics - Pedidos e Painel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+  <header class="bg-blue-700 text-white shadow">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+      <h1 class="text-xl font-bold tracking-tight">Express Logistics</h1>
+      <div class="flex gap-2">
+        <button id="tab-cliente" onclick="mudarAba('cliente')" class="px-3 py-1.5 rounded bg-white text-blue-700 font-semibold text-sm">
+          Fazer Pedido
+        </button>
+        <button id="tab-admin" onclick="mudarAba('admin')" class="px-3 py-1.5 rounded bg-blue-600 text-white hover:bg-blue-500 font-semibold text-sm">
+          Painel Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-6">
+    <!-- Aba Cliente -->
+    <section id="aba-cliente" class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-lg font-bold mb-4 text-slate-800">Novo Pedido de Entrega</h2>
+      <form id="form-pedido" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">Nome do Cliente</label>
+          <input type="text" id="cliente-nome" required placeholder="Ex: João Silva" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Telefone / WhatsApp</label>
+          <input type="text" id="cliente-telefone" required placeholder="(91) 99999-9999" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Endereço de Coleta</label>
+          <input type="text" id="endereco-coleta" required placeholder="Rua, número, bairro" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Endereço de Entrega</label>
+          <input type="text" id="endereco-entrega" required placeholder="Rua, número, bairro" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Descrição do Pedido / Carga</label>
+          <textarea id="descricao-pedido" rows="3" required placeholder="O que precisa ser transportado?" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+        <button type="submit" id="btn-enviar" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg transition">
+          Enviar Pedido
+        </button>
+      </form>
+      <p id="status-msg" class="mt-4 text-sm font-medium hidden"></p>
+    </section>
+
+    <!-- Aba Admin -->
+    <section id="aba-admin" class="hidden">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-slate-800">Pedidos Recebidos (Tempo Real)</h2>
+        <span id="contador-pedidos" class="text-sm bg-blue-100 text-blue-800 font-semibold px-3 py-1 rounded-full">0 pedidos</span>
+      </div>
+      <div id="lista-pedidos" class="space-y-3">
+        <p class="text-slate-500 text-sm">Carregando pedidos do Firebase...</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function mudarAba(aba) {
+      const secaoCliente = document.getElementById('aba-cliente');
+      const secaoAdmin = document.getElementById('aba-admin');
+      const btnCliente = document.getElementById('tab-cliente');
+      const btnAdmin = document.getElementById('tab-admin');
+
+      if (aba === 'cliente') {
+        secaoCliente.classList.remove('hidden');
+        secaoAdmin.classList.add('hidden');
+        btnCliente.className = 'px-3 py-1.5 rounded bg-white text-blue-700 font-semibold text-sm';
+        btnAdmin.className = 'px-3 py-1.5 rounded bg-blue-600 text-white hover:bg-blue-500 font-semibold text-sm';
+      } else {
+        secaoCliente.classList.add('hidden');
+        secaoAdmin.classList.remove('hidden');
+        btnAdmin.className = 'px-3 py-1.5 rounded bg-white text-blue-700 font-semibold text-sm';
+        btnCliente.className = 'px-3 py-1.5 rounded bg-blue-600 text-white hover:bg-blue-500 font-semibold text-sm';
+      }
+    }
+  </script>
+
+  <!-- Firebase + Firestore -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      onSnapshot,
+      query,
+      orderBy,
+      serverTimestamp,
+      updateDoc,
+      doc,
+      deleteDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBvdaEyMrcsea12phf3juXmuJI1H-IPeTA",
+      authDomain: "express-logistics-fe913.firebaseapp.com",
+      projectId: "express-logistics-fe913",
+      storageBucket: "express-logistics-fe913.firebasestorage.app",
+      messagingSenderId: "1052356013056",
+      appId: "1:1052356013056:web:46ae058e8f116a3e5cbce5",
+      measurementId: "G-B3QXWDY5L9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const pedidosRef = collection(db, "pedidos");
+
+    // Enviar novo pedido
+    const form = document.getElementById("form-pedido");
+    const statusMsg = document.getElementById("status-msg");
+    const btnEnviar = document.getElementById("btn-enviar");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      btnEnviar.disabled = true;
+      btnEnviar.textContent = "Enviando...";
+
+      try {
+        await addDoc(pedidosRef, {
+          nome: document.getElementById("cliente-nome").value.trim(),
+          telefone: document.getElementById("cliente-telefone").value.trim(),
+          coleta: document.getElementById("endereco-coleta").value.trim(),
+          entrega: document.getElementById("endereco-entrega").value.trim(),
+          descricao: document.getElementById("descricao-pedido").value.trim(),
+          status: "Pendente",
+          criadoEm: serverTimestamp()
+        });
+
+        form.reset();
+        statusMsg.textContent = "Pedido enviado com sucesso!";
+        statusMsg.className = "mt-4 text-sm font-medium text-green-700";
+      } catch (err) {
+        console.error(err);
+        statusMsg.textContent = "Erro ao enviar pedido: " + err.message;
+        statusMsg.className = "mt-4 text-sm font-medium text-red-600";
+      } finally {
+        btnEnviar.disabled = false;
+        btnEnviar.textContent = "Enviar Pedido";
+      }
+    });
+
+    // Escutar pedidos em tempo real no painel Admin
+    const listaPedidos = document.getElementById("lista-pedidos");
+    const contadorPedidos = document.getElementById("contador-pedidos");
+    const q = query(pedidosRef, orderBy("criadoEm", "desc"));
+
+    onSnapshot(q, (snapshot) => {
+      contadorPedidos.textContent = `${snapshot.size} pedido(s)`;
+
+      if (snapshot.empty) {
+        listaPedidos.innerHTML = `<p class="text-slate-500 text-sm bg-white p-4 rounded-xl shadow">Nenhum pedido registrado ainda.</p>`;
+        return;
+      }
+
+      listaPedidos.innerHTML = "";
+      snapshot.forEach((docSnap) => {
+        const p = docSnap.data();
+        const id = docSnap.id;
+        const badgeClass =
+          p.status === "Concluído"
+            ? "bg-green-100 text-green-800"
+            : "bg-amber-100 text-amber-800";
+
+        const card = document.createElement("div");
+        card.className = "bg-white rounded-xl shadow p-4 space-y-2 border border-slate-100";
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-900">${p.nome || "Sem nome"}</h3>
+              <p class="text-xs text-slate-500">${p.telefone || ""}</p>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${badgeClass}">${p.status || "Pendente"}</span>
+          </div>
+          <div class="text-sm text-slate-700 space-y-1">
+            <p><strong>Coleta:</strong> ${p.coleta || "-"}</p>
+            <p><strong>Entrega:</strong> ${p.entrega || "-"}</p>
+            <p><strong>Descrição:</strong> ${p.descricao || "-"}</p>
+          </div>
+          <div class="flex gap-2 pt-2">
+            ${p.status !== "Concluído"
+              ? `<button data-concluir="${id}" class="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded font-semibold">Marcar Concluído</button>`
+              : ""}
+            <button data-excluir="${id}" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 px-3 py-1.5 rounded font-semibold">Excluir</button>
+          </div>
+        `;
+        listaPedidos.appendChild(card);
+      });
+
+      listaPedidos.querySelectorAll("[data-concluir]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await updateDoc(doc(db, "pedidos", btn.dataset.concluir), { status: "Concluído" });
+        });
+      });
+
+      listaPedidos.querySelectorAll("[data-excluir]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await deleteDoc(doc(db, "pedidos", btn.dataset.excluir));
+        });
+      });
+    }, (err) => {
+      console.error(err);
+      listaPedidos.innerHTML = `<p class="text-red-600 text-sm bg-white p-4 rounded-xl shadow">Erro ao carregar pedidos. Verifique as regras do Firestore (${err.message}).</p>`;
+    });
+  </script>
+</body>
+</html>
