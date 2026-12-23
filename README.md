@@ -9,7 +9,7 @@ Catálogo responsivo com produtos e categorias editáveis, carrinho, pedidos gra
 3. Instale o Firebase CLI, autentique-se e execute `firebase deploy --only firestore:rules,storage,hosting` na pasta do repositório. As regras limitam alterações administrativas ao e-mail autorizado.
 4. Use o endereço do Firebase Hosting para compartilhar o catálogo. O arquivo HTML também pode ser aberto diretamente no GitHub Pages.
 
-O PIN `1818` é apenas uma etapa adicional da interface; ele não é segredo e não substitui a autenticação. A proteção real de produtos, configurações, fotos e pedidos é aplicada pelas regras do Firebase e pelo login do e-mail autorizado.
+O painel usa um único login Firebase. O botão **Esqueci minha senha** envia um link de redefinição para o e-mail autorizado. A proteção de produtos, configurações, fotos e pedidos é aplicada pelas regras do Firebase.
 
 ## Fotos, planilha e pedidos
 

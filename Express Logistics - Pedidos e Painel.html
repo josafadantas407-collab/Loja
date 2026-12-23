@@ -45,16 +45,13 @@
     <section id="aba-admin" class="hidden">
       <div id="admin-login" class="mx-auto max-w-md rounded-xl bg-white p-6 shadow">
         <h2 class="mb-4 text-lg font-bold">Acesso administrativo</h2>
-        <form id="form-pin" class="space-y-3">
-          <input id="admin-pin" type="password" inputmode="numeric" required maxlength="4" placeholder="PIN 1818" autocomplete="off" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
-          <button class="w-full rounded-lg bg-[#355b3a] py-2.5 font-semibold text-white">Liberar painel</button>
-          <p id="pin-status" class="text-sm text-red-600"></p>
-        </form>
-        <form id="form-login" class="hidden space-y-3">
+        <form id="form-login" class="space-y-3">
           <input id="admin-email" type="email" required placeholder="E-mail" autocomplete="username" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
           <input id="admin-senha" type="password" required placeholder="Senha" autocomplete="current-password" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
           <button class="w-full rounded-lg bg-blue-700 py-2.5 font-semibold text-white">Entrar</button>
           <p id="login-status" class="text-sm text-red-600"></p>
+          <button id="btn-recuperar-senha" type="button" class="text-sm font-semibold text-blue-700 underline">Esqueci minha senha</button>
+          <p id="recuperacao-status" class="text-sm"></p>
         </form>
       </div>
 
@@ -210,7 +207,7 @@
       updateDoc, deleteDoc, doc, setDoc
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import {
-      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+      getAuth, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
@@ -540,38 +537,35 @@
       }
     });
 
-    document.getElementById('form-pin').addEventListener('submit', (event) => {
-      event.preventDefault();
-      const status = document.getElementById('pin-status');
-      if (document.getElementById('admin-pin').value === '1818') {
-        sessionStorage.setItem('express_admin_pin', '1818');
-        document.getElementById('form-pin').classList.add('hidden');
-        document.getElementById('form-login').classList.remove('hidden');
-        status.textContent = '';
-      } else {
-        status.textContent = 'PIN incorreto.';
+    document.getElementById('btn-recuperar-senha').addEventListener('click', async () => {
+      const status = document.getElementById('recuperacao-status');
+      const email = document.getElementById('admin-email').value.trim().toLowerCase();
+      if (email !== emailAdministrador) {
+        status.className = 'text-sm text-red-600';
+        status.textContent = 'Informe o e-mail autorizado para receber o link.';
+        return;
+      }
+      status.className = 'text-sm';
+      status.textContent = 'Enviando link de redefinição...';
+      try {
+        await sendPasswordResetEmail(auth, email);
+        status.className = 'text-sm text-green-700';
+        status.textContent = 'Se a conta estiver cadastrada no Firebase, o link de redefinição chegará por e-mail.';
+      } catch (erro) {
+        status.className = 'text-sm text-red-600';
+        status.textContent = 'Não foi possível enviar o link: ' + erro.message;
       }
     });
 
-    if (sessionStorage.getItem('express_admin_pin') === '1818') {
-      document.getElementById('form-pin').classList.add('hidden');
-      document.getElementById('form-login').classList.remove('hidden');
-    }
-
-    document.getElementById('btn-sair').addEventListener('click', () => {
-      sessionStorage.removeItem('express_admin_pin');
-      signOut(auth);
-    });
+    document.getElementById('btn-sair').addEventListener('click', () => signOut(auth));
 
     onAuthStateChanged(auth, (usuario) => {
       if (usuario && usuario.email?.toLowerCase() !== emailAdministrador) {
         document.getElementById('login-status').textContent = 'Esta conta não está autorizada para o painel.';
-        sessionStorage.removeItem('express_admin_pin');
         signOut(auth);
         return;
       }
-      const pinLiberado = sessionStorage.getItem('express_admin_pin') === '1818';
-      const acessoLiberado = Boolean(usuario) && pinLiberado;
+      const acessoLiberado = Boolean(usuario);
       document.getElementById('admin-login').classList.toggle('hidden', acessoLiberado);
       document.getElementById('admin-conteudo').classList.toggle('hidden', !acessoLiberado);
       if (acessoLiberado && !unsubscribePedidos) {
