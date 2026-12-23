@@ -3,104 +3,157 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Express Logistics - Pedidos e Painel</title>
+  <title>Express Logistics - Catálogo</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
-  <header class="bg-blue-700 text-white shadow">
-    <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-      <h1 class="text-xl font-bold tracking-tight">Express Logistics</h1>
-      <div class="flex gap-2">
-        <button id="tab-cliente" onclick="mudarAba('cliente')" class="px-3 py-1.5 rounded bg-white text-blue-700 font-semibold text-sm">
-          Fazer Pedido
+  <header class="sticky top-0 z-30 bg-blue-700 text-white shadow">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <button onclick="mostrarAba('catalogo')" class="text-xl font-bold tracking-tight">Express Logistics</button>
+      <nav class="flex items-center gap-2">
+        <button id="tab-catalogo" onclick="mostrarAba('catalogo')" class="px-3 py-2 rounded-lg bg-white text-blue-700 font-semibold text-sm">Catálogo</button>
+        <button id="tab-admin" onclick="mostrarAba('admin')" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 font-semibold text-sm">Painel</button>
+        <button id="btn-carrinho" onclick="abrirCarrinho()" class="relative px-3 py-2 rounded-lg bg-amber-400 text-slate-900 font-bold text-sm">
+          Carrinho <span id="quantidade-carrinho" class="ml-1 rounded-full bg-slate-900 px-2 py-0.5 text-xs text-white">0</span>
         </button>
-        <button id="tab-admin" onclick="mudarAba('admin')" class="px-3 py-1.5 rounded bg-blue-600 text-white hover:bg-blue-500 font-semibold text-sm">
-          Painel Admin
-        </button>
-      </div>
+      </nav>
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto px-4 py-6">
-    <!-- Aba Cliente -->
-    <section id="aba-cliente" class="bg-white rounded-xl shadow p-6">
-      <h2 class="text-lg font-bold mb-4 text-slate-800">Novo Pedido de Entrega</h2>
-      <form id="form-pedido" class="space-y-4">
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <section id="aba-catalogo">
+      <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <label class="block text-sm font-medium mb-1">Nome do Cliente</label>
-          <input type="text" id="cliente-nome" required placeholder="Ex: João Silva" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <h1 class="text-2xl font-bold">Catálogo</h1>
+          <p class="text-sm text-slate-500">Escolha os produtos e envie seu pedido.</p>
         </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Telefone / WhatsApp</label>
-          <input type="text" id="cliente-telefone" required placeholder="(91) 99999-9999" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Endereço de Coleta</label>
-          <input type="text" id="endereco-coleta" required placeholder="Rua, número, bairro" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Endereço de Entrega</label>
-          <input type="text" id="endereco-entrega" required placeholder="Rua, número, bairro" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">Descrição do Pedido / Carga</label>
-          <textarea id="descricao-pedido" rows="3" required placeholder="O que precisa ser transportado?" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-        </div>
-        <button type="submit" id="btn-enviar" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg transition">
-          Enviar Pedido
-        </button>
-      </form>
-      <p id="status-msg" class="mt-4 text-sm font-medium hidden"></p>
+        <input id="busca-produto" type="search" placeholder="Buscar produto" class="w-full rounded-lg border border-slate-300 px-3 py-2 sm:w-72" />
+      </div>
+      <p id="catalogo-status" class="rounded-lg bg-white p-4 text-sm text-slate-500 shadow">Carregando produtos...</p>
+      <div id="lista-produtos" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
     </section>
 
-    <!-- Aba Admin -->
     <section id="aba-admin" class="hidden">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold text-slate-800">Pedidos Recebidos (Tempo Real)</h2>
-        <span id="contador-pedidos" class="text-sm bg-blue-100 text-blue-800 font-semibold px-3 py-1 rounded-full">0 pedidos</span>
+      <div id="admin-login" class="mx-auto max-w-md rounded-xl bg-white p-6 shadow">
+        <h2 class="mb-4 text-lg font-bold">Acesso administrativo</h2>
+        <form id="form-login" class="space-y-3">
+          <input id="admin-email" type="email" required placeholder="E-mail" autocomplete="username" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <input id="admin-senha" type="password" required placeholder="Senha" autocomplete="current-password" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <button class="w-full rounded-lg bg-blue-700 py-2.5 font-semibold text-white">Entrar</button>
+          <p id="login-status" class="text-sm text-red-600"></p>
+        </form>
       </div>
-      <div id="lista-pedidos" class="space-y-3">
-        <p class="text-slate-500 text-sm">Carregando pedidos do Firebase...</p>
+
+      <div id="admin-conteudo" class="hidden">
+        <div class="mb-5 flex items-center justify-between">
+          <h2 class="text-xl font-bold">Painel administrativo</h2>
+          <button id="btn-sair" class="rounded-lg bg-slate-200 px-3 py-2 text-sm font-semibold hover:bg-slate-300">Sair</button>
+        </div>
+
+        <div class="grid gap-6 lg:grid-cols-[380px_1fr]">
+          <section class="h-fit rounded-xl bg-white p-5 shadow">
+            <h3 id="titulo-produto-form" class="mb-4 font-bold">Novo produto</h3>
+            <form id="form-produto" class="space-y-3">
+              <input type="hidden" id="produto-id" />
+              <input id="produto-nome" required placeholder="Nome do produto" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input id="produto-categoria" placeholder="Categoria" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input id="produto-preco" type="number" min="0" step="0.01" required placeholder="Preço" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <input id="produto-imagem" type="url" placeholder="URL da imagem (opcional)" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+              <textarea id="produto-descricao" rows="3" placeholder="Descrição" class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+              <label class="flex items-center gap-2 text-sm">
+                <input id="produto-ativo" type="checkbox" checked /> Disponível no catálogo
+              </label>
+              <div class="flex gap-2">
+                <button id="btn-salvar-produto" class="flex-1 rounded-lg bg-blue-700 py-2.5 font-semibold text-white">Salvar produto</button>
+                <button type="button" id="btn-cancelar-edicao" class="hidden rounded-lg bg-slate-200 px-3 font-semibold">Cancelar</button>
+              </div>
+              <p id="produto-status" class="text-sm"></p>
+            </form>
+          </section>
+
+          <section class="space-y-6">
+            <div>
+              <div class="mb-3 flex items-center justify-between">
+                <h3 class="font-bold">Produtos cadastrados</h3>
+                <span id="contador-produtos" class="text-sm text-slate-500">0 produtos</span>
+              </div>
+              <div id="lista-admin-produtos" class="space-y-2"></div>
+            </div>
+
+            <div>
+              <div class="mb-3 flex items-center justify-between">
+                <h3 class="font-bold">Pedidos recebidos</h3>
+                <span id="contador-pedidos" class="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-800">0 pedidos</span>
+              </div>
+              <div id="lista-pedidos" class="space-y-3"></div>
+            </div>
+          </section>
+        </div>
       </div>
     </section>
   </main>
 
-  <script>
-    function mudarAba(aba) {
-      const secaoCliente = document.getElementById('aba-cliente');
-      const secaoAdmin = document.getElementById('aba-admin');
-      const btnCliente = document.getElementById('tab-cliente');
-      const btnAdmin = document.getElementById('tab-admin');
+  <div id="overlay-carrinho" class="fixed inset-0 z-40 hidden bg-black/40" onclick="fecharCarrinho()"></div>
+  <aside id="painel-carrinho" class="fixed right-0 top-0 z-50 h-full w-full max-w-md translate-x-full overflow-y-auto bg-white shadow-xl transition-transform">
+    <div class="sticky top-0 flex items-center justify-between border-b bg-white px-4 py-3">
+      <h2 class="text-lg font-bold">Seu pedido</h2>
+      <button onclick="fecharCarrinho()" class="rounded-lg px-3 py-2 text-sm font-bold text-slate-600">Fechar</button>
+    </div>
+    <div class="p-4">
+      <div id="itens-carrinho" class="space-y-3"></div>
+      <div id="checkout" class="mt-5 border-t pt-4">
+        <div class="mb-4 flex items-center justify-between text-lg font-bold"><span>Total</span><span id="total-carrinho">R$ 0,00</span></div>
+        <form id="form-pedido" class="space-y-3">
+          <input id="cliente-nome" required placeholder="Seu nome" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <input id="cliente-telefone" required type="tel" placeholder="WhatsApp / telefone" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <input id="cliente-endereco" required placeholder="Endereço de entrega" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+          <select id="cliente-pagamento" required class="w-full rounded-lg border border-slate-300 px-3 py-2">
+            <option value="">Forma de pagamento</option>
+            <option>PIX</option>
+            <option>Cartão na entrega</option>
+            <option>Dinheiro</option>
+          </select>
+          <textarea id="cliente-observacao" rows="2" placeholder="Observações" class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+          <button id="btn-enviar-pedido" class="w-full rounded-lg bg-green-600 py-3 font-bold text-white">Enviar pedido</button>
+          <p id="pedido-status" class="text-sm"></p>
+        </form>
+      </div>
+    </div>
+  </aside>
 
-      if (aba === 'cliente') {
-        secaoCliente.classList.remove('hidden');
-        secaoAdmin.classList.add('hidden');
-        btnCliente.className = 'px-3 py-1.5 rounded bg-white text-blue-700 font-semibold text-sm';
-        btnAdmin.className = 'px-3 py-1.5 rounded bg-blue-600 text-white hover:bg-blue-500 font-semibold text-sm';
-      } else {
-        secaoCliente.classList.add('hidden');
-        secaoAdmin.classList.remove('hidden');
-        btnAdmin.className = 'px-3 py-1.5 rounded bg-white text-blue-700 font-semibold text-sm';
-        btnCliente.className = 'px-3 py-1.5 rounded bg-blue-600 text-white hover:bg-blue-500 font-semibold text-sm';
-      }
-    }
+  <script>
+    window.mostrarAba = function (aba) {
+      document.getElementById('aba-catalogo').classList.toggle('hidden', aba !== 'catalogo');
+      document.getElementById('aba-admin').classList.toggle('hidden', aba !== 'admin');
+      const btnCatalogo = document.getElementById('tab-catalogo');
+      const btnAdmin = document.getElementById('tab-admin');
+      btnCatalogo.className = aba === 'catalogo'
+        ? 'px-3 py-2 rounded-lg bg-white text-blue-700 font-semibold text-sm'
+        : 'px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 font-semibold text-sm';
+      btnAdmin.className = aba === 'admin'
+        ? 'px-3 py-2 rounded-lg bg-white text-blue-700 font-semibold text-sm'
+        : 'px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 font-semibold text-sm';
+    };
+
+    window.abrirCarrinho = function () {
+      document.getElementById('overlay-carrinho').classList.remove('hidden');
+      document.getElementById('painel-carrinho').classList.remove('translate-x-full');
+    };
+    window.fecharCarrinho = function () {
+      document.getElementById('overlay-carrinho').classList.add('hidden');
+      document.getElementById('painel-carrinho').classList.add('translate-x-full');
+    };
   </script>
 
-  <!-- Firebase + Firestore -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore,
-      collection,
-      addDoc,
-      onSnapshot,
-      query,
-      orderBy,
-      serverTimestamp,
-      updateDoc,
-      doc,
-      deleteDoc
+      getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp,
+      updateDoc, deleteDoc, doc
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBvdaEyMrcsea12phf3juXmuJI1H-IPeTA",
@@ -108,110 +161,405 @@
       projectId: "express-logistics-fe913",
       storageBucket: "express-logistics-fe913.firebasestorage.app",
       messagingSenderId: "1052356013056",
-      appId: "1:1052356013056:web:46ae058e8f116a3e5cbce5",
-      measurementId: "G-B3QXWDY5L9"
+      appId: "1:1052356013056:web:46ae058e5f116a3e5cbce5"
     };
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+    const auth = getAuth(app);
+    const produtosRef = collection(db, "produtos");
     const pedidosRef = collection(db, "pedidos");
 
-    // Enviar novo pedido
-    const form = document.getElementById("form-pedido");
-    const statusMsg = document.getElementById("status-msg");
-    const btnEnviar = document.getElementById("btn-enviar");
+    const carrinho = new Map();
+    let produtos = [];
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      btnEnviar.disabled = true;
-      btnEnviar.textContent = "Enviando...";
+    const reais = (valor) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(valor) || 0);
+    const textoSeguro = (valor) => String(valor || '').replace(/[<>]/g, '');
+
+    function atualizarCarrinho() {
+      const itens = document.getElementById('itens-carrinho');
+      itens.replaceChildren();
+      let quantidade = 0;
+      let total = 0;
+
+      carrinho.forEach((item, id) => {
+        quantidade += item.quantidade;
+        total += item.preco * item.quantidade;
+
+        const linha = document.createElement('div');
+        linha.className = 'flex items-center justify-between gap-3 rounded-lg border p-3';
+
+        const info = document.createElement('div');
+        const nome = document.createElement('p');
+        nome.className = 'font-semibold';
+        nome.textContent = item.nome;
+        const preco = document.createElement('p');
+        preco.className = 'text-sm text-slate-500';
+        preco.textContent = reais(item.preco);
+        info.append(nome, preco);
+
+        const controles = document.createElement('div');
+        controles.className = 'flex items-center gap-2';
+        const menos = document.createElement('button');
+        menos.type = 'button';
+        menos.className = 'h-8 w-8 rounded bg-slate-200 font-bold';
+        menos.textContent = '-';
+        menos.onclick = () => alterarQuantidade(id, -1);
+        const qtd = document.createElement('span');
+        qtd.className = 'w-6 text-center font-bold';
+        qtd.textContent = item.quantidade;
+        const mais = document.createElement('button');
+        mais.type = 'button';
+        mais.className = 'h-8 w-8 rounded bg-blue-700 font-bold text-white';
+        mais.textContent = '+';
+        mais.onclick = () => alterarQuantidade(id, 1);
+        controles.append(menos, qtd, mais);
+        linha.append(info, controles);
+        itens.appendChild(linha);
+      });
+
+      if (carrinho.size === 0) {
+        const vazio = document.createElement('p');
+        vazio.className = 'rounded-lg bg-slate-100 p-4 text-sm text-slate-500';
+        vazio.textContent = 'Seu carrinho está vazio.';
+        itens.appendChild(vazio);
+      }
+
+      document.getElementById('quantidade-carrinho').textContent = quantidade;
+      document.getElementById('total-carrinho').textContent = reais(total);
+      document.getElementById('btn-enviar-pedido').disabled = quantidade === 0;
+      document.getElementById('btn-enviar-pedido').classList.toggle('opacity-50', quantidade === 0);
+    }
+
+    function alterarQuantidade(id, delta) {
+      const item = carrinho.get(id);
+      if (!item) return;
+      item.quantidade += delta;
+      if (item.quantidade <= 0) carrinho.delete(id);
+      atualizarCarrinho();
+    }
+
+    function adicionarAoCarrinho(produto) {
+      const atual = carrinho.get(produto.id);
+      if (atual) atual.quantidade += 1;
+      else carrinho.set(produto.id, { nome: produto.nome, preco: Number(produto.preco), quantidade: 1 });
+      atualizarCarrinho();
+      window.abrirCarrinho();
+    }
+
+    function renderizarCatalogo() {
+      const termo = document.getElementById('busca-produto').value.trim().toLowerCase();
+      const filtrados = produtos.filter((produto) => {
+        if (!produto.ativo) return false;
+        return !termo || `${produto.nome} ${produto.categoria} ${produto.descricao}`.toLowerCase().includes(termo);
+      });
+
+      const lista = document.getElementById('lista-produtos');
+      lista.replaceChildren();
+
+      if (!filtrados.length) {
+        document.getElementById('catalogo-status').classList.remove('hidden');
+        document.getElementById('catalogo-status').textContent = produtos.length
+          ? 'Nenhum produto encontrado.'
+          : 'Nenhum produto disponível no momento.';
+        return;
+      }
+      document.getElementById('catalogo-status').classList.add('hidden');
+
+      filtrados.forEach((produto) => {
+        const card = document.createElement('article');
+        card.className = 'overflow-hidden rounded-xl bg-white shadow';
+
+        if (produto.imagem) {
+          const img = document.createElement('img');
+          img.src = produto.imagem;
+          img.alt = produto.nome;
+          img.className = 'h-48 w-full object-cover';
+          img.onerror = () => img.remove();
+          card.appendChild(img);
+        } else {
+          const vazio = document.createElement('div');
+          vazio.className = 'flex h-48 items-center justify-center bg-slate-200 text-4xl';
+          vazio.textContent = '🛍️';
+          card.appendChild(vazio);
+        }
+
+        const corpo = document.createElement('div');
+        corpo.className = 'p-4';
+        const categoria = document.createElement('p');
+        categoria.className = 'mb-1 text-xs font-semibold uppercase tracking-wide text-blue-700';
+        categoria.textContent = produto.categoria || 'Geral';
+        const nome = document.createElement('h2');
+        nome.className = 'font-bold';
+        nome.textContent = produto.nome;
+        const descricao = document.createElement('p');
+        descricao.className = 'mt-1 min-h-10 text-sm text-slate-500';
+        descricao.textContent = produto.descricao || '';
+        const rodape = document.createElement('div');
+        rodape.className = 'mt-4 flex items-center justify-between gap-3';
+        const preco = document.createElement('strong');
+        preco.className = 'text-lg text-slate-900';
+        preco.textContent = reais(produto.preco);
+        const botao = document.createElement('button');
+        botao.className = 'rounded-lg bg-blue-700 px-3 py-2 text-sm font-bold text-white hover:bg-blue-800';
+        botao.textContent = 'Adicionar';
+        botao.onclick = () => adicionarAoCarrinho(produto);
+        rodape.append(preco, botao);
+        corpo.append(categoria, nome, descricao, rodape);
+        card.appendChild(corpo);
+        lista.appendChild(card);
+      });
+    }
+
+    onSnapshot(query(produtosRef, orderBy("nome")), (snapshot) => {
+      produtos = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+      renderizarCatalogo();
+      renderizarProdutosAdmin();
+    }, (erro) => {
+      document.getElementById('catalogo-status').textContent = 'Erro ao carregar produtos: ' + erro.message;
+    });
+
+    document.getElementById('busca-produto').addEventListener('input', renderizarCatalogo);
+
+    document.getElementById('form-pedido').addEventListener('submit', async (event) => {
+      event.preventEventDefault;
+    });
+
+    document.getElementById('form-pedido').onsubmit = async (event) => {
+      event.preventDefault();
+      if (carrinho.size === 0) return;
+
+      const botao = document.getElementById('btn-enviar-pedido');
+      const status = document.getElementById('pedido-status');
+      botao.disabled = true;
+      botao.textContent = 'Enviando...';
+
+      const itens = Array.from(carrinho.values()).map((item) => ({
+        nome: item.nome,
+        preco: item.preco,
+        quantidade: item.quantidade,
+        subtotal: item.preco * item.quantidade
+      }));
+      const total = itens.reduce((soma, item) => soma + item.subtotal, 0);
 
       try {
         await addDoc(pedidosRef, {
-          nome: document.getElementById("cliente-nome").value.trim(),
-          telefone: document.getElementById("cliente-telefone").value.trim(),
-          coleta: document.getElementById("endereco-coleta").value.trim(),
-          entrega: document.getElementById("endereco-entrega").value.trim(),
-          descricao: document.getElementById("descricao-pedido").value.trim(),
-          status: "Pendente",
+          nome: document.getElementById('cliente-nome').value.trim(),
+          telefone: document.getElementById('cliente-telefone').value.trim(),
+          endereco: document.getElementById('cliente-endereco').value.trim(),
+          pagamento: document.getElementById('cliente-pagamento').value,
+          observacao: document.getElementById('cliente-observacao').value.trim(),
+          itens,
+          total,
+          status: 'Novo',
           criadoEm: serverTimestamp()
         });
-
-        form.reset();
-        statusMsg.textContent = "Pedido enviado com sucesso!";
-        statusMsg.className = "mt-4 text-sm font-medium text-green-700";
-      } catch (err) {
-        console.error(err);
-        statusMsg.textContent = "Erro ao enviar pedido: " + err.message;
-        statusMsg.className = "mt-4 text-sm font-medium text-red-600";
+        event.target.reset();
+        carrinho.clear();
+        atualizarCarrinho();
+        status.className = 'text-sm font-medium text-green-700';
+        status.textContent = 'Pedido enviado! Nós entraremos em contato.';
+      } catch (erro) {
+        status.className = 'text-sm font-medium text-red-600';
+        status.textContent = 'Erro ao enviar: ' + erro.message;
       } finally {
-        btnEnviar.disabled = false;
-        btnEnviar.textContent = "Enviar Pedido";
+        botao.disabled = carrinho.size === 0;
+        botao.textContent = 'Enviar pedido';
+      }
+    };
+
+    document.getElementById('form-login').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const status = document.getElementById('login-status');
+      status.textContent = 'Entrando...';
+      try {
+        await signInWithEmailAndPassword(auth,
+          document.getElementById('admin-email').value.trim(),
+          document.getElementById('admin-senha').value);
+      } catch (erro) {
+        status.textContent = 'Não foi possível entrar: ' + erro.message;
       }
     });
 
-    // Escutar pedidos em tempo real no painel Admin
-    const listaPedidos = document.getElementById("lista-pedidos");
-    const contadorPedidos = document.getElementById("contador-pedidos");
-    const q = query(pedidosRef, orderBy("criadoEm", "desc"));
+    document.getElementById('btn-sair').addEventListener('click', () => signOut(auth));
 
-    onSnapshot(q, (snapshot) => {
-      contadorPedidos.textContent = `${snapshot.size} pedido(s)`;
+    onAuthStateChanged(auth, (usuario) => {
+      document.getElementById('admin-login').classList.toggle('hidden', Boolean(usuario));
+      document.getElementById('admin-conteudo').classList.toggle('hidden', !usuario);
+    });
+
+    function limparFormProduto() {
+      document.getElementById('produto-id').value = '';
+      document.getElementById('form-produto').reset();
+      document.getElementById('produto-ativo').checked = true;
+      document.getElementById('titulo-produto-form').textContent = 'Novo produto';
+      document.getElementById('btn-salvar-produto').textContent = 'Salvar produto';
+      document.getElementById('btn-cancelar-edicao').classList.add('hidden');
+      document.getElementById('produto-status').textContent = '';
+    }
+
+    document.getElementById('btn-cancelar-edicao').addEventListener('click', limparFormProduto);
+
+    document.getElementById('form-produto').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const status = document.getElementById('produto-status');
+      const id = document.getElementById('produto-id').value;
+      const dados = {
+        nome: document.getElementById('produto-nome').value.trim(),
+        categoria: document.getElementById('produto-categoria').value.trim(),
+        preco: Number(document.getElementById('produto-preco').value),
+        imagem: document.getElementById('produto-imagem').value.trim(),
+        descricao: document.getElementById('produto-descricao').value.trim(),
+        ativo: document.getElementById('produto-ativo').checked,
+        atualizadoEm: serverTimestamp()
+      };
+
+      try {
+        if (id) await updateDoc(doc(db, 'produtos', id), dados);
+        else await addDoc(produtosRef, { ...dados, criadoEm: serverTimestamp() });
+        status.className = 'text-sm text-green-700';
+        status.textContent = 'Produto salvo.';
+        limparFormProduto();
+      } catch (erro) {
+        status.className = 'text-sm text-red-600';
+        status.textContent = 'Erro ao salvar: ' + erro.message;
+      }
+    });
+
+    function renderizarProdutosAdmin() {
+      document.getElementById('contador-produtos').textContent = `${produtos.length} produto(s)`;
+      const lista = document.getElementById('lista-admin-produtos');
+      lista.replaceChildren();
+
+      produtos.forEach((produto) => {
+        const linha = document.createElement('div');
+        linha.className = 'flex items-center justify-between gap-3 rounded-lg bg-white p-3 shadow';
+        const info = document.createElement('div');
+        const nome = document.createElement('p');
+        nome.className = 'font-semibold';
+        nome.textContent = produto.nome;
+        const detalhes = document.createElement('p');
+        detalhes.className = 'text-xs text-slate-500';
+        detalhes.textContent = `${reais(produto.preco)} • ${produto.ativo ? 'Disponível' : 'Oculto'}`;
+        info.append(nome, detalhes);
+
+        const botoes = document.createElement('div');
+        botoes.className = 'flex gap-2';
+        const editar = document.createElement('button');
+        editar.className = 'rounded bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-700';
+        editar.textContent = 'Editar';
+        editar.onclick = () => {
+          document.getElementById('produto-id').value = produto.id;
+          document.getElementById('produto-nome').value = produto.nome || '';
+          document.getElementById('produto-categoria').value = produto.categoria || '';
+          document.getElementById('produto-preco').value = produto.preco || 0;
+          document.getElementById('produto-imagem').value = produto.imagem || '';
+          document.getElementById('produto-descricao').value = produto.descricao || '';
+          document.getElementById('produto-ativo').checked = produto.ativo !== false;
+          document.getElementById('titulo-produto-form').textContent = 'Editar produto';
+          document.getElementById('btn-salvar-produto').textContent = 'Atualizar produto';
+          document.getElementById('btn-cancelar-edicao').classList.remove('hidden');
+        };
+        const excluir = document.createElement('button');
+        excluir.className = 'rounded bg-red-100 px-2 py-1 text-xs font-semibold text-red-700';
+        excluir.textContent = 'Excluir';
+        excluir.onclick = async () => {
+          if (confirm(`Excluir "${produto.nome}"?`)) await deleteDoc(doc(db, 'produtos', produto.id));
+        };
+        botoes.append(editar, excluir);
+        linha.append(info, botoes);
+        lista.appendChild(linha);
+      });
+    }
+
+    onSnapshot(query(pedidosRef, orderBy('criadoEm', 'desc')), (snapshot) => {
+      document.getElementById('contador-pedidos').textContent = `${snapshot.size} pedido(s)`;
+      const lista = document.getElementById('lista-pedidos');
+      lista.replaceChildren();
 
       if (snapshot.empty) {
-        listaPedidos.innerHTML = `<p class="text-slate-500 text-sm bg-white p-4 rounded-xl shadow">Nenhum pedido registrado ainda.</p>`;
+        const vazio = document.createElement('p');
+        vazio.className = 'rounded-xl bg-white p-4 text-sm text-slate-500 shadow';
+        vazio.textContent = 'Nenhum pedido recebido.';
+        lista.appendChild(vazio);
         return;
       }
 
-      listaPedidos.innerHTML = "";
-      snapshot.forEach((docSnap) => {
-        const p = docSnap.data();
-        const id = docSnap.id;
-        const badgeClass =
-          p.status === "Concluído"
-            ? "bg-green-100 text-green-800"
-            : "bg-amber-100 text-amber-800";
+      snapshot.forEach((item) => {
+        const pedido = item.data();
+        const card = document.createElement('article');
+        card.className = 'rounded-xl border border-slate-100 bg-white p-4 shadow';
 
-        const card = document.createElement("div");
-        card.className = "bg-white rounded-xl shadow p-4 space-y-2 border border-slate-100";
-        card.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h3 class="font-bold text-slate-900">${p.nome || "Sem nome"}</h3>
-              <p class="text-xs text-slate-500">${p.telefone || ""}</p>
-            </div>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${badgeClass}">${p.status || "Pendente"}</span>
-          </div>
-          <div class="text-sm text-slate-700 space-y-1">
-            <p><strong>Coleta:</strong> ${p.coleta || "-"}</p>
-            <p><strong>Entrega:</strong> ${p.entrega || "-"}</p>
-            <p><strong>Descrição:</strong> ${p.descricao || "-"}</p>
-          </div>
-          <div class="flex gap-2 pt-2">
-            ${p.status !== "Concluído"
-              ? `<button data-concluir="${id}" class="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded font-semibold">Marcar Concluído</button>`
-              : ""}
-            <button data-excluir="${id}" class="text-xs bg-red-100 hover:bg-red-200 text-red-700 px-3 py-1.5 rounded font-semibold">Excluir</button>
-          </div>
-        `;
-        listaPedidos.appendChild(card);
-      });
+        const topo = document.createElement('div');
+        topo.className = 'flex items-start justify-between gap-3';
+        const pessoa = document.createElement('div');
+        const nome = document.createElement('h4');
+        nome.className = 'font-bold';
+        nome.textContent = pedido.nome || 'Sem nome';
+        const telefone = document.createElement('p');
+        telefone.className = 'text-sm text-slate-500';
+        telefone.textContent = pedido.telefone || '';
+        pessoa.append(nome, telefone);
+        const status = document.createElement('span');
+        status.className = pedido.status === 'Concluído'
+          ? 'rounded-full bg-green-100 px-2 py-1 text-xs font-bold text-green-700'
+          : 'rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-700';
+        status.textContent = pedido.status || 'Novo';
+        topo.append(pessoa, status);
 
-      listaPedidos.querySelectorAll("[data-concluir]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          await updateDoc(doc(db, "pedidos", btn.dataset.concluir), { status: "Concluído" });
+        const detalhes = document.createElement('div');
+        detalhes.className = 'mt-3 space-y-1 text-sm';
+        const endereco = document.createElement('p');
+        endereco.textContent = 'Endereço: ' + (pedido.endereco || '-');
+        const pagamento = document.createElement('p');
+        pagamento.textContent = 'Pagamento: ' + (pedido.pagamento || '-');
+        detalhes.append(endereco, pagamento);
+
+        const itens = document.createElement('div');
+        itens.className = 'mt-3 rounded-lg bg-slate-50 p-3 text-sm';
+        (pedido.itens || []).forEach((produto) => {
+          const linha = document.createElement('p');
+          linha.textContent = `${produto.quantidade}x ${produto.nome} — ${reais(produto.subtotal)}`;
+          itens.appendChild(linha);
         });
-      });
+        const total = document.createElement('p');
+        total.className = 'mt-2 font-bold';
+        total.textContent = 'Total: ' + reais(pedido.total);
+        itens.appendChild(total);
 
-      listaPedidos.querySelectorAll("[data-excluir]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          await deleteDoc(doc(db, "pedidos", btn.dataset.excluir));
-        });
+        if (pedido.observacao) {
+          const observacao = document.createElement('p');
+          observacao.className = 'mt-2 text-sm text-slate-600';
+          observacao.textContent = 'Observação: ' + pedido.observacao;
+          detalhes.appendChild(observacao);
+        }
+
+        const botoes = document.createElement('div');
+        botoes.className = 'mt-3 flex gap-2';
+        if (pedido.status !== 'Concluído') {
+          const concluir = document.createElement('button');
+          concluir.className = 'rounded bg-green-600 px-3 py-1.5 text-xs font-semibold text-white';
+          concluir.textContent = 'Concluir';
+          concluir.onclick = () => updateDoc(doc(db, 'pedidos', item.id), { status: 'Concluído' });
+          botoes.appendChild(concluir);
+        }
+        const excluir = document.createElement('button');
+        excluir.className = 'rounded bg-red-100 px-3 py-1.5 text-xs font-semibold text-red-700';
+        excluir.textContent = 'Excluir';
+        excluir.onclick = async () => {
+          if (confirm('Excluir este pedido?')) await deleteDoc(doc(db, 'pedidos', item.id));
+        };
+        botoes.appendChild(excluir);
+
+        card.append(topo, detalhes, itens, botoes);
+        lista.appendChild(card);
       });
-    }, (err) => {
-      console.error(err);
-      listaPedidos.innerHTML = `<p class="text-red-600 text-sm bg-white p-4 rounded-xl shadow">Erro ao carregar pedidos. Verifique as regras do Firestore (${err.message}).</p>`;
+    }, (erro) => {
+      const lista = document.getElementById('lista-pedidos');
+      lista.textContent = 'Erro ao carregar pedidos: ' + erro.message;
     });
+
+    atualizarCarrinho();
   </script>
 </body>
 </html>

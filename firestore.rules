@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function loggedIn() {
+      return request.auth != null;
+    }
+
+    match /produtos/{produtoId} {
+      allow read: if true;
+      allow create, update, delete: if loggedIn();
+    }
+
+    match /pedidos/{pedidoId} {
+      allow create: if
+        request.resource.data.keys().hasAll([
+          'nome', 'telefone', 'endereco', 'pagamento', 'observacao',
+          'itens', 'total', 'status', 'criadoEm'
+        ]) &&
+        request.resource.data.nome is string &&
+        request.resource.data.telefone is string &&
+        request.resource.data.endereco is string &&
+        request.resource.data.pagamento is string &&
+        request.resource.data.itens is list &&
+        request.resource.data.itens.size() > 0 &&
+        request.resource.data.total is number &&
+        request.resource.data.total >= 0 &&
+        request.resource.data.status == 'Novo';
+      allow read, update, delete: if loggedIn();
+    }
+  }
+}
